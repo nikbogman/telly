@@ -1,0 +1,7 @@
+{
+  "identifier": "couch",
+  "description": "couch potato's page may make its window fullscreen, read whether it is, and hide it (Back on its home screen), as in its own desktop app.",
+  "windows": ["couch"],
+  "remote": { "urls": ["https://couch-potato.nicola-manoilov.workers.dev/*"] },
+  "permissions": ["core:window:allow-set-fullscreen", "core:window:allow-is-fullscreen", "core:window:allow-hide", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

@@ -1,0 +1,4 @@
+/target/
+/gen/schemas/
+# third-party scrcpy build, unpacked here by hand (scrcpy.exe is found next to Cargo.toml)
+/scrcpy/
