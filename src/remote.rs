@@ -58,6 +58,9 @@ fn read(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
             }
             held_android = None;
             let usage = u16::from_le_bytes([buf[1], buf[2]]);
+            if usage != 0 {
+                park_cursor();
+            }
             crate::log(format!("remote {usage:#x} in_front={}", crate::android::in_front()));
             // BG Time in front: the key goes to Android as a TV remote's.
             if let Some(k) = crate::android::key_for(usage).filter(|_| crate::android::in_front()) {
@@ -147,6 +150,15 @@ pub fn front(w: &tauri::WebviewWindow) {
     let _ = w.set_fullscreen(true);
     alt_tap();
     let _ = w.set_focus();
+}
+
+/// The remote is in use: the pointer goes to the bottom-right corner, out of the picture. Windows can't hide it over
+/// other apps' windows, so this is how it gets out of the way in couch potato and BG Time too. The mouse brings it back.
+pub fn park_cursor() {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SetCursorPos, SM_CXSCREEN, SM_CYSCREEN};
+    unsafe {
+        let _ = SetCursorPos(GetSystemMetrics(SM_CXSCREEN) - 1, GetSystemMetrics(SM_CYSCREEN) - 1);
+    }
 }
 
 pub fn alt_tap() {

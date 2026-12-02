@@ -67,7 +67,7 @@ pub fn show() -> bool {
         let _ = SetWindowPos(h, Some(HWND_NOTOPMOST), 0, 0, w, ht, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
         crate::remote::alt_tap();
         let _ = SetForegroundWindow(h);
-        let _ = SetCursorPos(w - 1, ht - 1); // out of the picture: a cursor over the window reads as a touch on hover
+        crate::remote::park_cursor(); // a cursor over the window reads as a touch on hover
         true
     }
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- telly: the picture tube in broadcast bars, on the ink tile. Source for icons/*.png and icon.ico. -->
+  <rect width="512" height="512" rx="112" fill="#0B0C0E"/>
+  <g transform="translate(32 32) scale(7)">
+    <clipPath id="t"><path d="M12 17q20-6 40 0q4 15 0 30q-20 6-40 0q-4-15 0-30z"/></clipPath>
+    <g clip-path="url(#t)"><rect x="6" y="10" width="17.6" height="44" fill="#FF3B3B"/><rect x="23.3" y="10" width="17.6" height="44" fill="#3BFF6E"/><rect x="40.6" y="10" width="17.6" height="44" fill="#3B7BFF"/></g>
+    <path d="M17 22q7-2.4 14-2.6" stroke="#fff" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

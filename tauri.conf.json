@@ -7,7 +7,7 @@
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "label": "home", "title": "telly", "url": "index.html", "fullscreen": true, "visible": false, "backgroundColor": "#08090b" }
+      { "label": "home", "title": "telly", "url": "index.html", "fullscreen": true, "visible": false, "backgroundColor": "#050607" }
     ]
   },
   "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"] }

@@ -4,74 +4,90 @@
 <meta charset="utf-8" />
 <title>telly</title>
 <style>
-  :root { --bg: #08090b; --fg: #eceef2; --dim: #7c808a; --tint: #f5b544; }
+  @font-face { font-family: "Plus Jakarta Sans"; src: url(fonts/plus-jakarta-sans.woff2) format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Inter"; src: url(fonts/inter.woff2) format("woff2"); font-weight: 100 900; }
+  :root { --bg: #050607; --fg: #f4f4f5; --soft: #c9cbd0; --tint: #f5b544; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; cursor: none; user-select: none; overflow: hidden; }
   body {
-    background: radial-gradient(120vw 90vh at 50% 115%, color-mix(in oklab, var(--tint) 22%, transparent), transparent 60%), var(--bg);
-    color: var(--fg); font: 500 1.4vw "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-    display: grid; grid-template-rows: auto 1fr auto; padding: 5vh 6vw; transition: background 600ms ease;
+    background: radial-gradient(90vw 65vh at 50% 112%, color-mix(in oklab, var(--tint) 16%, transparent), transparent 62%), var(--bg);
+    color: var(--fg); font: 500 1.4vw "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    display: grid; grid-template-rows: auto 1fr; padding: 5.9vh 6.25vw; transition: background 600ms ease;
   }
-  header { display: flex; justify-content: space-between; align-items: baseline; }
-  #clock { font-size: 4.2vw; font-weight: 300; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  #date { color: var(--dim); font-size: 1.2vw; text-transform: lowercase; }
-  main { display: flex; gap: 3vw; align-items: center; justify-content: center; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 0.75vw; font-size: 1.9vw; font-weight: 800; letter-spacing: -0.04em; }
+  .brand svg { width: 2.7vw; height: auto; }
+  #clock { font-size: 2.3vw; font-weight: 300; font-variant-numeric: tabular-nums; }
+  main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.75vw; padding-bottom: 6vh; }
+  .row { display: flex; gap: 2.5vw; }
   .tile {
-    --c: #888; width: 22vw; aspect-ratio: 16 / 10; border-radius: 1.4vw; border: 0; padding: 0; color: inherit; font: inherit;
-    position: relative; display: grid; place-items: center; background: color-mix(in oklab, var(--c) 14%, #121318);
-    outline: 0.25vw solid transparent; outline-offset: 0.5vw; opacity: 0.55; transform: scale(0.94);
-    transition: transform 220ms cubic-bezier(.2,.8,.2,1), opacity 220ms, outline-color 220ms, box-shadow 220ms;
+    width: 25vw; aspect-ratio: 16 / 9; border-radius: 1.46vw; border: 0; padding: 0; color: var(--fg); font: inherit;
+    position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 1.25vw;
+    opacity: 0.6; transform: scale(0.96); outline: none;
+    transition: transform 220ms cubic-bezier(.2,.8,.2,1), opacity 220ms, box-shadow 220ms;
   }
-  .tile:focus { opacity: 1; transform: scale(1.04); outline-color: var(--fg); box-shadow: 0 3vw 6vw -2vw color-mix(in oklab, var(--c) 55%, transparent); }
-  .tile svg { width: 32%; height: auto; }
-  .tile .word { font-size: 2.6vw; font-weight: 700; letter-spacing: -0.03em; }
-  .tile .name { position: absolute; bottom: -3.4vw; left: 0; right: 0; text-align: center; font-size: 1.3vw; color: var(--dim); transition: color 220ms; }
-  .tile:focus .name { color: var(--fg); }
-  .tile[disabled] { opacity: 0.25; }
-  .tile[disabled] .name::after { content: " · soon"; }
+  /* couch potato's TV ring: an ink gap, then white */
+  .tile:focus { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 0.21vw var(--bg), 0 0 0 0.42vw var(--fg), 0 2.6vw 4.2vw -1.9vw color-mix(in oklab, var(--tint) 45%, transparent); }
+  .couch { background: #0b0c0e; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+  .couch svg { width: 4.8vw; height: auto; }
+  .couch span { font: 700 2.4vw/1 "Inter", sans-serif; letter-spacing: -0.03em; text-align: left; }
+  .bgtime { background: #0e2a5c; font-size: 3.23vw; font-weight: 800; letter-spacing: -0.04em; }
+  .bgtime b { color: #6faeff; font-weight: inherit; }
+  .hint { display: flex; align-items: center; gap: 0.94vw; font-size: 1.56vw; color: var(--soft); min-height: 1.9vw; }
+  .ok { display: inline-grid; place-items: center; height: 1.875vw; padding: 0 0.68vw; border-radius: 1vw; background: var(--fg); color: var(--bg); font-size: 0.9vw; font-weight: 800; }
+  /* Splash, and a cover while the window changes size: minimize and restore pass through a small window, where the
+     vw layout reflows. Off once the window is full screen again. */
+  #curtain { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--bg); transition: opacity 280ms ease-out; }
+  #curtain svg { width: 12vmin; height: auto; }
+  #curtain.off { opacity: 0; pointer-events: none; }
   .busy::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .12) 50%, transparent 70%) 0 0 / 300% 100%; animation: sweep 1.4s linear infinite; }
   @keyframes sweep { to { background-position: -300% 0; } }
-  footer { color: var(--dim); font-size: 1vw; text-align: center; min-height: 1.4em; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-  <header><div id="clock"></div><div id="date"></div></header>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 64 64"><defs><clipPath id="tube"><path d="M12 17q20-6 40 0q4 15 0 30q-20 6-40 0q-4-15 0-30z"/></clipPath></defs><g clip-path="url(#tube)"><rect x="6" y="10" width="17.6" height="44" fill="#FF3B3B"/><rect x="23.3" y="10" width="17.6" height="44" fill="#3BFF6E"/><rect x="40.6" y="10" width="17.6" height="44" fill="#3B7BFF"/></g><path d="M17 22q7-2.4 14-2.6" stroke="#fff" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>
+      telly
+    </div>
+    <div id="clock"></div>
+  </header>
   <main>
-    <button class="tile" data-id="couch" style="--c:#f5b544">
-      <svg aria-hidden="true" viewBox="22 14 59 73"><path d="M50 14C66 14 78 26 78 44C78 56 84 66 78 76C72 86 58 88 46 86C30 84 22 72 22 56C22 42 26 34 30 28C36 18 42 14 50 14Z" fill="#F5B544"/><g fill="#0B0C0E"><rect x="50.4" y="29.8" width="4.4" height="10.2" rx="2.2"/><rect x="58.6" y="29.3" width="4.4" height="10.2" rx="2.2"/></g></svg>
-      <span class="name">couch potato</span>
-    </button>
-    <button class="tile" data-id="bgtime" style="--c:#3d8bff">
-      <span class="word">bg<span style="color:#3d8bff">time</span></span>
-      <span class="name">BG Time</span>
-    </button>
-    <button class="tile" data-id="games" style="--c:#a06bff" disabled>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#a06bff" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg>
-      <span class="name">games</span>
-    </button>
+    <div class="row">
+      <button class="tile couch" data-id="couch" data-tint="#f5b544" data-line="Films and series from your lists">
+        <svg aria-hidden="true" viewBox="22 14 59 73"><path d="M50 14C66 14 78 26 78 44C78 56 84 66 78 76C72 86 58 88 46 86C30 84 22 72 22 56C22 42 26 34 30 28C36 18 42 14 50 14Z" fill="#F5B544"/><g fill="#0B0C0E"><rect x="50.4" y="29.8" width="4.4" height="10.2" rx="2.2"/><rect x="58.6" y="29.3" width="4.4" height="10.2" rx="2.2"/></g></svg>
+        <span>couch<br>potato</span>
+      </button>
+      <button class="tile bgtime" data-id="bgtime" data-tint="#3d8bff" data-line="Android TV, starts in the emulator"><span>bg<b>time</b></span></button>
+    </div>
+    <div class="hint"><span class="ok">OK</span><span id="line"></span></div>
   </main>
-  <footer id="status"></footer>
+  <div id="curtain" aria-hidden="true">
+    <svg viewBox="0 0 64 64"><defs><clipPath id="tube2"><path d="M12 17q20-6 40 0q4 15 0 30q-20 6-40 0q-4-15 0-30z"/></clipPath></defs><g clip-path="url(#tube2)"><rect x="6" y="10" width="17.6" height="44" fill="#FF3B3B"/><rect x="23.3" y="10" width="17.6" height="44" fill="#3BFF6E"/><rect x="40.6" y="10" width="17.6" height="44" fill="#3B7BFF"/></g><path d="M17 22q7-2.4 14-2.6" stroke="#fff" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>
+  </div>
 <script>
   const invoke = window.__TAURI__?.core.invoke ?? (async (c, a) => console.log(c, a));
-  const tiles = [...document.querySelectorAll(".tile:not([disabled])")];
-  const status = document.getElementById("status");
-  let i = 0;
+  const tiles = [...document.querySelectorAll(".tile")];
+  const line = document.getElementById("line");
+  let i = 0, status = "";
   try { i = Math.max(0, tiles.findIndex(t => t.dataset.id === localStorage.last)); } catch {}
 
   function focus(n) {
     i = (n + tiles.length) % tiles.length;
     tiles[i].focus();
-    document.documentElement.style.setProperty("--tint", tiles[i].style.getPropertyValue("--c"));
+    document.documentElement.style.setProperty("--tint", tiles[i].dataset.tint);
+    line.textContent = status || tiles[i].dataset.line;
   }
+  function say(s) { status = s; line.textContent = s || tiles[i].dataset.line; }
   async function launch(t) {
     try { localStorage.last = t.dataset.id; } catch {}
     t.classList.add("busy");
-    status.textContent = t.dataset.id === "bgtime" ? "starting Android TV…" : "";
+    say(t.dataset.id === "bgtime" ? "Starting Android TV…" : "");
     try { await invoke("launch", { id: t.dataset.id }); }
-    catch (e) { status.textContent = String(e); }
+    catch (e) { say(String(e)); }
     // BG Time returns before the emulator is up; the sweep stays until it takes the screen.
-    setTimeout(() => { t.classList.remove("busy"); status.textContent = ""; }, t.dataset.id === "bgtime" ? 20000 : 800);
+    setTimeout(() => { t.classList.remove("busy"); say(""); }, t.dataset.id === "bgtime" ? 20000 : 800);
   }
 
   addEventListener("keydown", e => {
@@ -83,18 +99,33 @@
     e.preventDefault();
   });
   tiles.forEach((t, n) => { t.onclick = () => { focus(n); launch(t); }; t.onmouseenter = () => focus(n); });
-  addEventListener("mousemove", () => (document.body.style.cursor = "default"), { once: true });
+  // Keys (the remote, a keyboard) hide the pointer; a real mouse move shows it. The remote also parks the pointer in the
+  // bottom-right corner, which fires a mousemove there: that one doesn't count.
+  addEventListener("keydown", () => (document.body.style.cursor = "none"), true);
+  addEventListener("mousemove", e => {
+    if (e.clientX < innerWidth - 2 || e.clientY < innerHeight - 2) document.body.style.cursor = "default";
+  });
   addEventListener("telly-home", () => focus(i));
   addEventListener("focus", () => focus(i));
 
-  const clock = document.getElementById("clock"), date = document.getElementById("date");
-  function tick() {
-    const d = new Date();
-    clock.textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    date.textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
-  }
+  const clock = document.getElementById("clock");
+  function tick() { clock.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
   tick(); setInterval(tick, 10000);
   focus(i);
+
+  // The curtain covers any frame where the window isn't full screen, and lifts once it is (the first time after a beat, as a
+  // splash). Outside the app (a plain browser) it just lifts.
+  const curtain = document.getElementById("curtain");
+  let lift, first = true;
+  function settle() {
+    clearTimeout(lift);
+    const full = !window.__TAURI__ || (innerWidth >= screen.width - 1 && innerHeight >= screen.height - 1);
+    if (!full) { curtain.style.transition = "none"; curtain.classList.remove("off"); return; }
+    lift = setTimeout(() => { curtain.style.transition = ""; curtain.classList.add("off"); first = false; }, first ? 700 : 150);
+  }
+  addEventListener("resize", settle);
+  document.addEventListener("visibilitychange", settle);
+  document.fonts.ready.then(settle);
 </script>
 </body>
 </html>
