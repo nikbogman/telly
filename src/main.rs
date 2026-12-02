@@ -43,6 +43,9 @@ fn main() {
                 let _ = window.hide();
                 home(window.app_handle());
             }
+            // The launcher closed (Alt+F4): quit. couch potato's hidden window would otherwise keep a process alive with no
+            // home screen, which the desktop icon, Home and Power all talk to and nothing comes up.
+            tauri::WindowEvent::Destroyed if window.label() == "home" => window.app_handle().exit(0),
             // couch potato's Back on its own home screen hides its window: come back to the launcher, not the desktop.
             tauri::WindowEvent::Focused(false) if window.label() == "couch" && !HID_COUCH.load(Ordering::SeqCst) => {
                 let app = window.app_handle().clone();
@@ -80,7 +83,16 @@ pub fn stop_playback(app: &AppHandle, keep: Option<&str>) {
     }
 }
 
+/// The app last asked for ("home", "couch", "bgtime", "desktop"). BG Time boots on its own thread and only takes the screen
+/// if it is still the one wanted when it is ready.
+static WANT: Mutex<&str> = Mutex::new("home");
+
+fn want(id: &'static str) {
+    *WANT.lock().unwrap() = id;
+}
+
 pub fn home(app: &AppHandle) {
+    want("home");
     stop_playback(app, None);
     android::hide();
     if let Some(w) = app.get_webview_window("home") {
@@ -96,6 +108,7 @@ fn desktop(app: AppHandle) {
 }
 
 pub fn to_desktop(app: &AppHandle) {
+    want("desktop");
     if let Some(w) = app.get_webview_window("home") {
         let _ = w.set_fullscreen(false);
         let _ = w.minimize();
@@ -111,8 +124,12 @@ async fn launch(app: AppHandle, id: String) -> Result<(), String> {
 pub fn open(app: AppHandle, id: &str) -> Result<(), String> {
     stop_playback(&app, Some(id));
     match id {
-        "couch" => couch(&app),
+        "couch" => {
+            want("couch");
+            couch(&app)
+        }
         "bgtime" => {
+            want("bgtime");
             thread::spawn(move || bgtime(app));
             Ok(())
         }
@@ -198,9 +215,19 @@ fn bgtime(app: AppHandle) {
             thread::sleep(Duration::from_millis(200));
         }
     }
+    // You went somewhere else while it booted: it stays out of sight, frozen and ready (opening BG Time thaws it at once).
+    if !wanted() {
+        return;
+    }
     adb(&["shell", "monkey", "-p", BGTIME, "-c", "android.intent.category.LEANBACK_LAUNCHER", "1"]);
     // The window can take a moment to exist after boot.
     for _ in 0..50 {
+        if *WANT.lock().unwrap() != "bgtime" {
+            // HOME first, and waited for: BG Time was already started, so its stream stops before the freeze.
+            adb(&["shell", "input", "keyevent", "3"]);
+            wanted();
+            return;
+        }
         if android::show() {
             log(format!("bgtime: shown, focus {}", adb(&["shell", "dumpsys", "window", "|", "grep", "mCurrentFocus"])));
             break;
@@ -211,6 +238,18 @@ fn bgtime(app: AppHandle) {
     if !WATCHING.swap(true, Ordering::SeqCst) {
         thread::spawn(move || watch(app));
     }
+}
+
+/// Still wanted on screen? If not, the emulator is frozen out of sight (as when you leave BG Time), ready to thaw at once.
+fn wanted() -> bool {
+    if *WANT.lock().unwrap() == "bgtime" {
+        return true;
+    }
+    log("bgtime: ready, left in the background");
+    android::hide();
+    adb(&["emu", "avd", "stop"]);
+    *FROZEN_SINCE.lock().unwrap() = Some(Instant::now());
+    false
 }
 
 /// BG Time's sound. The emulator's own audio output stutters on Windows however its backend and buffers are set (Android's
