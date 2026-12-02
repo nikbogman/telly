@@ -12,10 +12,6 @@ pub const NO_WINDOW: u32 = 0x0800_0000; // CREATE_NO_WINDOW: adb/emulator don't 
 // A full-screen home for the TV: pick couch potato, BG Time (the Android TV app in an emulator) or, later, games.
 // It owns the H96 remote: arrows/OK/Back are typed into whatever is in front, Home always comes back here.
 fn main() {
-    // ponytail: the couch potato desktop app reads the same remote and holds the Home hotkey; while it runs every press lands
-    // twice. The launcher opens couch potato itself (same cookies), so the desktop app is closed. Drop this if it's uninstalled.
-    let _ = Command::new("taskkill").args(["/IM", "couch-potato.exe", "/F"]).creation_flags(NO_WINDOW).status();
-
     tauri::Builder::default()
         // A second start shows the running launcher; `telly.exe couch` / `telly.exe bgtime` opens that app instead.
         .plugin(tauri_plugin_single_instance::init(|app, args, _| match args.get(1).map(String::as_str) {
@@ -64,8 +60,8 @@ fn main() {
         .expect("telly failed to start");
 }
 
-/// Nothing keeps playing out of sight: whenever you switch away (Power, Home, another app), couch potato's player pauses (as on
-/// its own desktop app's hide) and BG Time goes to the background in Android (its Home), which stops its stream. Opening either
+/// Nothing keeps playing out of sight: whenever you switch away (Power, Home, another app), couch potato's player pauses (its
+/// `couch-hide` event) and BG Time goes to the background in Android (its Home), which stops its stream. Opening either
 /// again resumes it. `keep` is the app being opened.
 pub fn stop_playback(app: &AppHandle, keep: Option<&str>) {
     if keep != Some("couch") {
@@ -137,8 +133,8 @@ pub fn open(app: AppHandle, id: &str) -> Result<(), String> {
     }
 }
 
-/// couch potato in its own window, kept alive after the first open. It shares the desktop app's WebView2 profile, so the
-/// pairing and cookies carry over.
+/// couch potato in its own window, kept alive after the first open. Its WebView2 profile (dev.couchpotato.tv) is the one
+/// couch potato's old desktop app used, so the pairing and cookies carry over.
 fn couch(app: &AppHandle) -> Result<(), String> {
     HID_COUCH.store(false, Ordering::SeqCst);
     *COUCH_LEFT.lock().unwrap() = None;

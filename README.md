@@ -39,7 +39,6 @@ Run `.\setup.ps1 -Check` and read `%TEMP%\telly.log`, which logs every remote pr
 
 - **bgtime is slow, signed out, or shows Android's home:** delete `%USERPROFILE%\.android\avd\tv.avd\snapshots\default_boot` and run `.\setup.ps1`.
 - **bgtime never opens:** `emulator -accel-check` must say "usable". If it doesn't, turn on *Windows Hypervisor Platform*.
-- **Presses land twice:** close `couch-potato.exe`. It reads the same remote.
 - **A new button:** `cargo run --example probe` prints its code.
 
 Or open Claude Code here and ask: *"Run `.\setup.ps1 -Check`, read `%TEMP%\telly.log` and the code in `src/`, and fix <the problem>."*
